@@ -1,0 +1,7 @@
+obj/
+dist/
+release/
+__pycache__/
+*.pdf
+*.fdf
+*.log
