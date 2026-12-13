@@ -23,7 +23,13 @@ namespace PipeSplit
             ShowInTaskbar = false;
             BackColor = Color.White;
             ForeColor = ink;
-            ClientSize = new Size(D(292), D(258));
+            ClientSize = new Size(D(292), D(287));
+            var versionLine = new Label {Text = "v" + UpdateService.VersionText, ForeColor = Color.DimGray,
+                Bounds = new Rectangle(D(14),D(258),D(135),D(23)), TextAlign=ContentAlignment.MiddleLeft};
+            var link = new LinkLabel {Text = "检查更新", LinkColor = Color.FromArgb(15,100,152),
+                Bounds = new Rectangle(D(182),D(258),D(96),D(23)), TextAlign=ContentAlignment.MiddleRight};
+            link.LinkClicked += delegate { owner.ShowUpdates(); };
+            Controls.Add(versionLine); Controls.Add(link);
             string[] names = { "打断", "删除中段", "多边形", "矩形", "圆形", "取消分割", "撤销分割" };
             for (int i = 0; i < 7; i++)
             {

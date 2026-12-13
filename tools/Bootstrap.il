@@ -5,7 +5,7 @@
 }
 .assembly PipeSplit.Bootstrap
 {
-  .ver 1:0:0:0
+  .ver 1:0:1:0
 }
 .module PipeSplit.pvp
 .corflags 0x00000000

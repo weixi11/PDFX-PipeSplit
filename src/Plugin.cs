@@ -104,17 +104,17 @@ namespace PipeSplit
         public uint version
         {
             get {
-                return (1U << 16) | 0U;
+                return (1U << 16) | 1U;
             }
         }
         public void ImportAdditionalData(IAFS_Name a, IAFS_Name b) {}
         public void ExportAdditionalData(IAFS_Name a, IAFS_Name b) {}
         public void ResetSettings(uint flags) {}
-        public void ShowPrefsDlg(ulong parent) { ShowPanel(); }
+        public void ShowPrefsDlg(ulong parent) { ShowUpdates(); }
         public void RegisterExts()
         {
             var manager = ((IUIX_Inst)Instance.GetExtension("UIX")).get_CmdManager();
-            command = manager.CreateNewCmd("cmd.pipeSplit.panel", Name, this, null, Name, 0);
+            command = manager.CreateNewCmd("cmd.pipeSplit.panel", Name, this, null, Name + " · Shift + 单击检查更新", 0);
             RegisterCapture();
         }
         public void FinalizeRegistering() {}
@@ -123,7 +123,7 @@ namespace PipeSplit
             timer = new Timer { Interval = 300 };
             timer.Tick += Tick;
             timer.Start();
-            Log("Version 1.0.0 Init OK");
+            Log("Version " + UpdateService.VersionText + " Init OK");
         }
         internal IPXV_Document Current
         {
@@ -157,6 +157,7 @@ namespace PipeSplit
             if (timer != null)
                 timer.Dispose();
             Shutdown();
+            if (updates != null) updates.Dispose();
             try
             {
                 for (uint i = 0; i < Instance.MainFrmCount; i++)
@@ -172,7 +173,7 @@ namespace PipeSplit
             if (code == (int)UIX_CmdNotifyCodes.UIX_CmdNotify_Exec)
                 try
                 {
-                    ShowPanel();
+                    if ((Control.ModifierKeys & Keys.Shift) != 0) ShowUpdates(); else ShowPanel();
                 }
                 catch (Exception ex)
                 {

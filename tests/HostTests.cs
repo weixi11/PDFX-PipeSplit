@@ -41,6 +41,32 @@ namespace PipeSplit
         }
         void Run(IPXV_Document d)
         {
+            bool wasModified = d.Modified;
+            try
+            {
+                d.Modified = true;
+                bool blocked = false;
+                try { CheckSaved(); } catch (System.IO.IOException) { blocked = true; }
+                Assert(blocked, "update refuses unsaved PDF");
+            }
+            finally { d.Modified = wasModified; }
+            CheckSaved();
+            using (var popup = new UpdateDialog(this))
+            {
+                popup.Show();
+                popup.Display(new ReleaseInfo {tag_name="v1.0.1",body="已安装当前版本",assets=new[] {
+                    new ReleaseInfo.Asset {name=UpdatePackage.Id+"-v1.0.1-x64.zip",size=53660}}});
+                Assert(!popup.CanInstall, "no downgrade");
+                popup.Display(new ReleaseInfo {tag_name="v1.0.2",body="测试版本说明",assets=new[] {
+                    new ReleaseInfo.Asset {name=UpdatePackage.Id+"-v1.0.2-x64.zip",size=53660}}});
+                Assert(popup.CanInstall,"new release enables update");
+                using(var bmp=new System.Drawing.Bitmap(popup.Width,popup.Height))
+                {
+                    popup.DrawToBitmap(bmp,new System.Drawing.Rectangle(0,0,bmp.Width,bmp.Height));
+                    bmp.Save(System.IO.Path.Combine(Data,"update.png"),System.Drawing.Imaging.ImageFormat.Png);
+                }
+                popup.Close();
+            }
             var p = d.CoreDoc.Pages[0];
             var h = d.OperationHistory;
             Assert(Instance.get_MainFrm(0).View.CmdPaneTop.QABar.FindFirstItemByCmdID(command.ID) != null,
@@ -102,6 +128,7 @@ namespace PipeSplit
             sel.Items.Insert(p.GetAnnot(0), 0);
             d.ActiveSel = sel;
             var v = d.ActiveView.PagesView;
+            v.SetZoom(PXV_ZoomMode.PXV_ZoomMode_FitPage, 100, false);
             Action<int, double, double> pointer = (code, x, y) =>
             {
                 var pt = Geometry.Point(x, y);
@@ -143,7 +170,7 @@ namespace PipeSplit
                     pointer(512, 420, 240);
                     pointer(514, 420, 240);
                 }
-                Assert(active == null && p.GetAnnotsCount() == (i < 2 ? 7 : 8) && CanUndo(), "selected cut " + i);
+                Assert(active == null && p.GetAnnotsCount() == (i < 2 ? 7 : 8) && CanUndo(), "selected cut " + i + " count=" + p.GetAnnotsCount() + " active=" + (active!=null) + " undo=" + CanUndo());
                 OnTick();
                 panel.Press(6);
                 Assert(p.GetAnnotsCount() == 6 && !CanUndo(), "undo button " + i);

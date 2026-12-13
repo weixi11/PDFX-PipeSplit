@@ -7,9 +7,12 @@ if(Get-Process PXCEditor -ErrorAction SilentlyContinue){throw 'Close all editors
 python tests/fixture.py
 if($LASTEXITCODE){throw 'Fixture failed'}
 Copy-Item -Path obj/probe/* -Destination "$base\Plugins.x64" -Recurse -Force
-$env:CLICKCIRCLE_DATA_DIR="$pwd\obj\cc"
-$env:AIANNOTATION_DATA_DIR="$pwd\obj\ai"
 $env:PIPESPLIT_DATA_DIR="$pwd\obj\smoke-$([DateTime]::Now.Ticks)"
+$isolated=$env:PIPESPLIT_DATA_DIR
+$env:CLICKCIRCLE_DATA_DIR="$isolated\cc"
+$env:AIANNOTATION_DATA_DIR="$isolated\ai"
+$env:PIPETRACE_DATA_DIR="$isolated\PIPETRACE"
+$env:PRECISESELECT_DATA_DIR="$isolated\PRECISESELECT"
 $env:PIPESPLIT_FIXTURE="$pwd\obj\pipe-fixture.pdf"
 $log="$env:PIPESPLIT_DATA_DIR\logs\plugin.log"
 $proc=Start-Process -FilePath $exe -WorkingDirectory $base -ArgumentList ('"'+$env:PIPESPLIT_FIXTURE+'"') -WindowStyle Hidden -PassThru
