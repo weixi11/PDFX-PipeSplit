@@ -76,6 +76,28 @@ namespace PipeSplit
             var poly = Path(10, -1, 80, -1, 80, 1, 50, 1, 50, -0.5, 30, -0.5, 30, 1, 10, 1, 10, -1);
             var multi = Geometry.Split(line, false, Mode.Polygon, poly);
             Check(multi.Count == 5 && multi.Sum(path => Geometry.Length(path)) == 100, "concave");
+            Check(multi.Select(p => Geometry.InsidePart(p, poly)).SequenceEqual(
+                      new[] { false, true, false, true, false }), "two inside runs");
+            poly.Reverse();
+            Check(multi.Count(p => Geometry.InsidePart(p, poly)) == 2, "reverse winding");
+            foreach (var edge in new[] { rect, round })
+            {
+                var mode = edge == rect ? Mode.Rectangle : Mode.Ellipse;
+                var across = Geometry.Split(line, false, mode, edge);
+                Check(across.Select(p => Geometry.InsidePart(p, edge)).SequenceEqual(
+                          new[] { false, true, false }), "middle only " + mode);
+                var end = Geometry.Split(Path(0, 0, 45, 0), false, mode, edge);
+                Check(end.Count == 2 && !Geometry.InsidePart(end[0], edge) && Geometry.InsidePart(end[1], edge),
+                      "end inside " + mode);
+            }
+            Check(!Geometry.InsidePart(Path(20, 10, 60, 10), rect), "edge only");
+            Check(Geometry.InsidePart(Path(20, 10, 30, 10, 30, 0), rect), "edge to interior");
+            Check(!Geometry.InsidePart(Path(20, 0, 0, 0, 0, 20, 60, 20, 60, 0), rect), "outside elbow");
+            var strip = Geometry.Box(Geometry.Point(20, -5), Geometry.Point(60, 110), false);
+            var arcs = Geometry.Split(box, true, Mode.Rectangle, strip);
+            Check(arcs.Count == 4 && arcs.Count(p => Geometry.InsidePart(p, strip)) == 2, "closed outline");
+            var tangent = Geometry.Split(Path(10, 0, 30, 20), false, Mode.Rectangle, rect);
+            Check(tangent.Count == 2 && !tangent.Any(p => Geometry.InsidePart(p, rect)), "tangent corner");
             Check(Annotations.Rich("<body><p>A &amp; B</p><p>10.00 m </p></body>", "10.00 m", "5.00 m")
                       .Contains("5.00 m "),
                   "rich");

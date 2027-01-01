@@ -129,6 +129,8 @@ namespace PipeSplit
         {
             public PXC_Rect Rect;
             public IPXS_PDFVariant Dict;
+            public bool Inside;
+            public IPXC_Annotation Created;
         }
         static Part Make(IPXS_Inst px, IPXS_PDFVariant raw, string kind, List<P> path, bool closed, bool first,
                          bool last)
@@ -197,7 +199,7 @@ namespace PipeSplit
                     throw new IOException("文档不允许编辑批注。");
         }
         internal static string Apply(IPXV_Inst app, IPXV_Document doc, uint pageIndex, HashSet<uint> selected,
-                                     Mode mode, List<P> cutter)
+                                     Mode mode, List<P> cutter, List<IPXC_Annotation> inside = null)
         {
             Check(doc);
             var px = (IPXS_Inst)app.GetExtension("PXS");
@@ -241,7 +243,11 @@ namespace PipeSplit
                         throw new IOException("分段过多，请分批处理。");
                     var group = new List<Part>();
                     for (int j = 0; j < parts.Count; j++)
-                        group.Add(Make(px, raw, kind, parts[j], closed, j == 0, j == parts.Count - 1));
+                    {
+                        var part = Make(px, raw, kind, parts[j], closed, j == 0, j == parts.Count - 1);
+                        part.Inside = inside != null && Geometry.InsidePart(parts[j], cutter);
+                        group.Add(part);
+                    }
                     add.AddRange(group);
                     remove.Add(annot);
                 }
@@ -252,7 +258,11 @@ namespace PipeSplit
                 }
             }
             if (remove.Count != 0)
+            {
                 Commit(app, doc, page, add, remove);
+                if (inside != null)
+                    inside.AddRange(add.Where(part => part.Inside).Select(part => part.Created));
+            }
             string summary = remove.Count == 0
                                  ? "没有可分割的交点。"
                                  : String.Format("已分割 {0} 条，保留 {1} 段。", remove.Count, add.Count);
@@ -287,6 +297,7 @@ namespace PipeSplit
                     if (a == null)
                         throw new IOException("无法创建分段。");
                     pending.Add(a);
+                    part.Created = a;
                     a.Data = a.Data; // regenerate appearance from the new path
                     add.Params.Root["Input"].Add(CabDataTypeID.dt_Invalid).v = a;
                 }

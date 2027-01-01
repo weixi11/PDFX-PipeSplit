@@ -55,6 +55,34 @@ namespace PipeSplit
             path.Add(path[0]);
             return path;
         }
+        // Split has already cut at every crossing. Sample the actual path, skipping
+        // runs on the boundary, since the chord between the cut points can lie outside.
+        internal static bool InsidePart(List<P> part, List<P> boundary)
+        {
+            for (int i = 1; i < part.Count; i++)
+            {
+                double x = (part[i - 1].x + part[i].x) / 2, y = (part[i - 1].y + part[i].y) / 2;
+                bool inside = false, onEdge = false;
+                for (int j = 1; j < boundary.Count; j++)
+                {
+                    P a = boundary[j - 1], b = boundary[j];
+                    double dx = b.x - a.x, dy = b.y - a.y;
+                    double cross = dx * (y - a.y) - dy * (x - a.x);
+                    if (Math.Abs(cross) <= E * (Math.Abs(dx) + Math.Abs(dy)) &&
+                        x >= Math.Min(a.x, b.x) - E && x <= Math.Max(a.x, b.x) + E &&
+                        y >= Math.Min(a.y, b.y) - E && y <= Math.Max(a.y, b.y) + E)
+                    {
+                        onEdge = true;
+                        break;
+                    }
+                    if ((a.y > y) != (b.y > y) && (cross > 0) == (dy > 0))
+                        inside = !inside;
+                }
+                if (!onEdge)
+                    return inside;
+            }
+            return false;
+        }
         static List<double> Hits(List<P> path, List<P> edge, bool closed)
         {
             var hits = new List<double>();

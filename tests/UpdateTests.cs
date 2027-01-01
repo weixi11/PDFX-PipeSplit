@@ -77,7 +77,7 @@ internal static class UpdateTests
         var item = UpdateService.Parse(Metadata("v1.0.10", zip.Length));
         Assert(item.Newer, "semantic version");
         Assert(!UpdateService.Parse(Metadata("v1.0.0", 1)).Newer, "older");
-        Assert(!UpdateService.Parse(Metadata("v1.0.1", 1)).Newer, "same");
+        Assert(!UpdateService.Parse(Metadata("v" + UpdateService.VersionText, 1)).Newer, "same");
         Reject(delegate { UpdateService.Parse(Metadata("v1.0.3", 1, true)); }, "preview");
         Reject(delegate { UpdateService.Parse(Metadata("../v1.0.3", 1)); }, "bad tag");
         Reject(delegate { UpdateService.Parse(Metadata("v1.0.2", UpdatePackage.Limit + 1)); }, "too large");

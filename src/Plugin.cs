@@ -104,7 +104,7 @@ namespace PipeSplit
         public uint version
         {
             get {
-                return (1U << 16) | 1U;
+                return (1U << 16) | 2U;
             }
         }
         public void ImportAdditionalData(IAFS_Name a, IAFS_Name b) {}

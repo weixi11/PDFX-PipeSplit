@@ -11,9 +11,11 @@ namespace PipeSplit
         readonly Color ink = Color.FromArgb(27, 49, 75), blue = Color.FromArgb(18, 94, 178);
         readonly Button[] buttons = new Button[7];
         readonly Label hint;
+        readonly CheckBox keepInside;
+        internal bool KeepInside { get { return keepInside.Checked; } }
         readonly Plugin plugin;
         int D(int value) { return (int)Math.Round(value * Font.Height / 17.0); }
-        internal Palette(Plugin owner)
+        internal Palette(Plugin owner, IntPtr ownerHandle)
         {
             plugin = owner;
             AutoScaleMode = AutoScaleMode.None;
@@ -23,11 +25,11 @@ namespace PipeSplit
             ShowInTaskbar = false;
             BackColor = Color.White;
             ForeColor = ink;
-            ClientSize = new Size(D(292), D(287));
+            ClientSize = new Size(D(292), D(315));
             var versionLine = new Label {Text = "v" + UpdateService.VersionText, ForeColor = Color.DimGray,
-                Bounds = new Rectangle(D(14),D(258),D(135),D(23)), TextAlign=ContentAlignment.MiddleLeft};
+                Bounds = new Rectangle(D(14),D(286),D(135),D(23)), TextAlign=ContentAlignment.MiddleLeft};
             var link = new LinkLabel {Text = "检查更新", LinkColor = Color.FromArgb(15,100,152),
-                Bounds = new Rectangle(D(182),D(258),D(96),D(23)), TextAlign=ContentAlignment.MiddleRight};
+                Bounds = new Rectangle(D(182),D(286),D(96),D(23)), TextAlign=ContentAlignment.MiddleRight};
             link.LinkClicked += delegate { owner.ShowUpdates(); };
             Controls.Add(versionLine); Controls.Add(link);
             string[] names = { "打断", "删除中段", "多边形", "矩形", "圆形", "取消分割", "撤销分割" };
@@ -47,7 +49,7 @@ namespace PipeSplit
                                                                    (w + 6)),
                                                         D(i < 2   ? 10
                                                           : three ? 78
-                                                                  : 214),
+                                                                  : 242),
                                                         D(w), D(icon ? 62 : 34)),
                                  TextAlign = icon ? ContentAlignment.BottomCenter : ContentAlignment.MiddleCenter,
                                  Padding = new Padding(0, 0, 0, icon ? D(4) : 0) };
@@ -63,13 +65,38 @@ namespace PipeSplit
                 };
                 Controls.Add(b);
             }
-            hint = new Label { Bounds = new Rectangle(D(10), D(150), D(272), D(54)),
+            var setting = Path.Combine(Plugin.Data, "keep-inside.txt");
+            keepInside = new CheckBox { Bounds = new Rectangle(D(12), D(145), D(268), D(28)),
+                                        Text = "分割后保持选中框内新管段", Checked = true };
+            try
+            {
+                if (File.Exists(setting))
+                    keepInside.Checked = File.ReadAllText(setting).Trim() != "0";
+            }
+            catch (Exception ex)
+            {
+                Plugin.Log("Read keep-inside " + ex.GetType().Name);
+            }
+            keepInside.CheckedChanged += delegate
+            {
+                try
+                {
+                    Directory.CreateDirectory(Plugin.Data);
+                    File.WriteAllText(setting, KeepInside ? "1" : "0");
+                }
+                catch (Exception ex)
+                {
+                    Plugin.Log("Save keep-inside " + ex.GetType().Name);
+                }
+            };
+            Controls.Add(keepInside);
+            hint = new Label { Bounds = new Rectangle(D(10), D(178), D(272), D(54)),
                                BackColor = Color.FromArgb(242, 247, 253), Padding = new Padding(D(8), 0, D(7), 0),
                                TextAlign = ContentAlignment.MiddleLeft };
             Controls.Add(hint);
             Status("先选批注可限定范围。未选择时，处理当前页与切线相交的批注。", -1);
             StartPosition = FormStartPosition.Manual;
-            var area = Screen.FromHandle((IntPtr)(long)owner.Instance.ActiveMainFrmWndHandle).WorkingArea;
+            var area = Screen.FromHandle(ownerHandle).WorkingArea;
             Location = new Point(area.Right - Width - D(30), area.Top + D(125));
             try
             {
@@ -138,6 +165,7 @@ namespace PipeSplit
         internal void Status(string message, int active)
         {
             hint.Text = message;
+            keepInside.Enabled = active < 0;
             for (int i = 0; i < 5; i++)
             {
                 buttons[i].BackColor = i == active ? blue : Color.FromArgb(249, 251, 254);
@@ -156,6 +184,7 @@ namespace PipeSplit
             }
         }
         internal void Press(int index) { buttons[index].PerformClick(); }
+        internal void SetKeepInside(bool value) { keepInside.Checked = value; }
 #endif
     }
 }

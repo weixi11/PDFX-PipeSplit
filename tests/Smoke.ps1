@@ -2,7 +2,7 @@ $ErrorActionPreference='Stop'
 Set-Location (Split-Path $PSScriptRoot -Parent)
 $base=(Resolve-Path 'obj/host').Path
 $exe=Join-Path $base PXCEditor.exe
-if(Get-Process PXCEditor -ErrorAction SilentlyContinue){throw 'Close all editors before testing.'}
+if(Get-Process PXCEditor,PDFXEdit -ErrorAction SilentlyContinue){throw 'Close all editors before testing.'}
 & .\build.ps1 -HostTests -EditorDirectory $base
 python tests/fixture.py
 if($LASTEXITCODE){throw 'Fixture failed'}
@@ -10,6 +10,9 @@ Copy-Item -Path obj/probe/* -Destination "$base\Plugins.x64" -Recurse -Force
 $env:PIPESPLIT_DATA_DIR="$pwd\obj\smoke-$([DateTime]::Now.Ticks)"
 $isolated=$env:PIPESPLIT_DATA_DIR
 $env:CLICKCIRCLE_DATA_DIR="$isolated\cc"
+New-Item -ItemType Directory -Path $env:CLICKCIRCLE_DATA_DIR -Force | Out-Null
+'<CircleStampSettings><Style><Enabled>true</Enabled><MeasureOnly>false</MeasureOnly><BorderWidthPt>4</BorderWidthPt></Style></CircleStampSettings>' |
+    Set-Content -LiteralPath "$env:CLICKCIRCLE_DATA_DIR\settings.xml" -Encoding UTF8
 $env:AIANNOTATION_DATA_DIR="$isolated\ai"
 $env:PIPETRACE_DATA_DIR="$isolated\PIPETRACE"
 $env:PRECISESELECT_DATA_DIR="$isolated\PRECISESELECT"

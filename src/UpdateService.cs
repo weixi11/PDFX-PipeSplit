@@ -45,7 +45,7 @@ internal sealed class ReleaseInfo
 
 internal static class UpdateService
 {
-    internal const string VersionText = "1.0.1";
+    internal const string VersionText = "1.0.2";
     internal const string Repo = "weixi11/PDFX-" + UpdatePackage.Id;
     internal const string Latest = "https://api.github.com/repos/" + Repo + "/releases/latest";
     internal const string Page = "https://github.com/" + Repo + "/releases/latest";

@@ -22,12 +22,13 @@ namespace PipeSplit
         }
         partial void ShowPanel()
         {
+            var handle = (IntPtr)(long)Instance.ActiveMainFrmWndHandle;
             if (panel == null || panel.IsDisposed)
-                panel = new Palette(this);
+                panel = new Palette(this, handle);
             if (panel.Visible)
                 panel.Activate();
             else
-                panel.Show(new Window { Handle = (IntPtr)(long)Instance.ActiveMainFrmWndHandle });
+                panel.Show(new Window { Handle = handle });
             panel.UndoEnabled(CanUndo());
         }
         partial void RegisterCapture()
@@ -148,6 +149,25 @@ namespace PipeSplit
             Cancel();
             Say(e is IOException ? e.Message : "操作未完成，请检查文档权限和批注状态。");
         }
+        void SelectParts(IPXV_Document doc, List<IPXC_Annotation> parts)
+        {
+            int edit = Instance.Str2ID("tool.editAnnots", false);
+            if (edit != 0 && Instance.GetTool(edit) != null)
+                doc.ActivateTool(edit);
+            int id = Instance.Str2ID("selection.annots", false);
+            var sel = doc.ActiveSel as IPXV_AnnotSelection ??
+                      (IPXV_AnnotSelection)(doc.GetSel(id) ?? doc.CreateStdSel((uint)id));
+            sel.Items.Clear();
+            foreach (var part in parts)
+                sel.Items.Insert(part, sel.Items.Count);
+            doc.ActiveSel = sel;
+            doc.FireSelChangedEvent(id);
+            sel.Show(true, false);
+            sel.Redraw();
+            var actual = doc.ActiveSel as IPXV_AnnotSelection;
+            if (actual == null || actual.Items.Count != parts.Count)
+                throw new IOException("选区不完整。");
+        }
         internal void Finish(IPXV_PagesView view, List<PXC_Point> path)
         {
             if (busy)
@@ -162,7 +182,27 @@ namespace PipeSplit
                 Cancel();
                 if (Current == null || Current.ID != doc.ID || doc.ActiveView.PagesView.Layout.CurrentPage != page)
                     throw new IOException("已切换页面，取消分割。");
-                Say(Annotations.Apply(Instance, doc, page, selected, mode, path));
+                bool shape = mode == Mode.Polygon || mode == Mode.Rectangle || mode == Mode.Ellipse;
+                var inside = shape && panel.KeepInside ? new List<IPXC_Annotation>() : null;
+                string message = Annotations.Apply(Instance, doc, page, selected, mode, path, inside);
+                // Selection is a view change after the undo macro has committed.
+                if (inside != null && inside.Count > 0)
+                {
+                    try
+                    {
+                        if (Current == null || Current.ID != doc.ID || doc.DelayedClose ||
+                            doc.ActiveView.PagesView.Layout.CurrentPage != page)
+                            throw new IOException("页面已切换。");
+                        SelectParts(doc, inside);
+                        message = "已选中框内 " + inside.Count + " 段。" + message;
+                    }
+                    catch (Exception ex)
+                    {
+                        Log("Select parts " + ex.GetType().Name + " " + ex.HResult);
+                        message = "分割已完成，未能选中全部框内段。" + message;
+                    }
+                }
+                Say(message);
             }
             catch (Exception e)
             {
